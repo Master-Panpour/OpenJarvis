@@ -235,10 +235,20 @@ class TaskScheduler:
                 if meta.get("operator_id"):
                     ask_kwargs["system_prompt"] = meta.get("system_prompt", "")
                     ask_kwargs["operator_id"] = meta["operator_id"]
-                result_text = self._system.ask(
+                raw_result = self._system.ask(
                     task.prompt,
                     **ask_kwargs,
                 )
+                # JarvisSystem.ask() returns a dict; extract a string result.
+                # Accept both string and dict formats for backward compatibility.
+                if isinstance(raw_result, dict):
+                    # Prefer an explicit "response" key, then fall back to the
+                    # first serialisable value, then a concise summary.
+                    result_text = str(raw_result.get("response", ""))
+                    if not result_text:
+                        result_text = str(raw_result)
+                else:
+                    result_text = str(raw_result)
             else:
                 result_text = f"[dry-run] Would execute: {task.prompt}"
             success = True
